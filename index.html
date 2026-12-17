@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>THE LAST STOP</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;600;700;800&display=swap');
+:root{--cream:#e3d9c5;--red:#a9473b;--panel:rgba(7,10,12,.91)}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#080b0d;color:var(--cream);font-family:Manrope,Arial}
+#game{position:fixed;inset:0}canvas{display:block}
+#grain{position:fixed;inset:-40%;z-index:3;pointer-events:none;opacity:.08;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.6'/%3E%3C/svg%3E")}
+#shade{position:fixed;inset:0;z-index:2;pointer-events:none;background:radial-gradient(ellipse,transparent 35%,rgba(0,0,0,.72))}
+.screen.hidden{display:none}.screen{position:fixed;inset:0;z-index:10;display:flex;align-items:center;background:linear-gradient(90deg,rgba(0,0,0,.88),rgba(0,0,0,.22)),linear-gradient(0deg,rgba(0,0,0,.55),transparent)}
+.menu{padding:7vw;width:min(760px,94vw)}.eyebrow{font:11px 'DM Mono';letter-spacing:.3em;color:#c07869;text-transform:uppercase}
+h1{font-size:clamp(52px,11vw,108px);line-height:.82;letter-spacing:-.08em;margin:20px 0;text-shadow:0 10px 50px #000}
+.sub{color:#b9b3a8;line-height:1.8;max-width:440px;font-size:14px;margin:22px 0 30px}
+button{font:11px 'DM Mono';letter-spacing:.13em;text-transform:uppercase;color:var(--cream);background:#17191a;border:1px solid #6f6a60;padding:14px 18px;margin:4px}
+button.primary{background:var(--red);border-color:var(--red)}
+#hud{position:fixed;inset:0;z-index:5;pointer-events:none;display:none}
+#top{position:absolute;top:18px;left:20px;right:20px;display:flex;justify-content:space-between;font:10px 'DM Mono';letter-spacing:.18em;text-shadow:0 2px 6px #000}
+#objective{position:absolute;top:45px;left:20px;font:11px 'DM Mono';color:#d3c9b7}
+#dot{position:absolute;left:50%;top:50%;width:7px;height:7px;border:1px solid #eee;border-radius:50%;transform:translate(-50%,-50%)}
+#prompt{position:absolute;top:56%;left:50%;transform:translateX(-50%);font:11px 'DM Mono';text-shadow:0 2px 8px #000}
+#hint{position:absolute;bottom:16px;left:18px;font:9px 'DM Mono';color:#aaa}
+#chapter{position:absolute;right:18px;bottom:16px;font:9px 'DM Mono';color:#bbb}
+#dialog{position:fixed;z-index:12;left:50%;bottom:5%;transform:translateX(-50%);width:min(700px,92vw);padding:20px 22px;background:var(--panel);border:1px solid #716b60;box-shadow:0 20px 70px #000;display:none}
+#speaker{font:10px 'DM Mono';letter-spacing:.2em;color:#c07869;margin-bottom:10px}
+#words{font-size:14px;line-height:1.7;min-height:42px}
+#choices{margin-top:10px}
+#toast{position:fixed;z-index:15;top:15%;left:50%;transform:translateX(-50%);background:#080a0bee;border:1px solid #625d55;padding:12px 16px;font:10px 'DM Mono';display:none}
+#mobile{position:fixed;z-index:8;inset:0;display:none;pointer-events:none}
+#stickBase{position:absolute;left:22px;bottom:28px;width:132px;height:132px;border:1px solid #d6cbb355;border-radius:50%;background:#1119;pointer-events:auto;touch-action:none}
+#stick{position:absolute;left:43px;top:43px;width:44px;height:44px;border-radius:50%;background:#c8bda766;border:1px solid #e3d9c599}
+#lookArea{position:absolute;right:0;top:0;width:62%;height:72%;pointer-events:auto;touch-action:none}
+#useBtn{position:absolute;right:25px;bottom:34px;width:68px;height:68px;border-radius:50%;pointer-events:auto;background:#a9473bcc;border:1px solid #e0b1a0}
+#note{position:fixed;z-index:13;left:50%;top:50%;transform:translate(-50%,-50%);width:min(420px,88vw);padding:24px;background:#d8cfbd;color:#242321;display:none;box-shadow:0 20px 80px #000}
+#note h3{font:11px 'DM Mono';color:#9b463b;letter-spacing:.15em}#note p{font:14px/1.8 Georgia}
+@media(max-width:700px){#mobile{display:block}#hint{bottom:12px;left:12px;font-size:8px}#chapter{bottom:12px;right:12px;font-size:8px}#top{left:12px;right:12px}#objective{left:12px}#dialog{bottom:18%;padding:16px}#words{font-size:13px}}
+</style>
+</head>
+<body>
+<div id="game"></div><div id="shade"></div><div id="grain"></div>
+<div id="menu" class="screen"><div class="menu"><div class="eyebrow">A psychological horror experience</div><h1>THE LAST<br>STOP</h1><div class="sub">The rain has followed you for miles. Your car has stopped. A lonely motel sign glows through the storm.</div><button class="primary" id="start">Begin journey</button><button id="settings">Controls</button><p class="eyebrow">Mobile: joystick to move · drag right side to look · tap interact</p></div></div>
+<div id="hud"><div id="top"><span>THE LAST STOP</span><span>02:17 AM</span></div><div id="objective">OBJECTIVE · Find the motel entrance</div><div id="dot"></div><div id="prompt"></div><div id="hint">WASD MOVE · MOUSE / DRAG LOOK · E INTERACT</div><div id="chapter">CHAPTER 01 · ARRIVAL</div></div>
+<div id="mobile"><div id="lookArea"></div><div id="stickBase"><div id="stick"></div></div><button id="useBtn">USE</button></div>
+<div id="dialog"><div id="speaker">UNKNOWN</div><div id="words"></div><div id="choices"></div></div>
+<div id="note"><h3 id="noteTitle"></h3><p id="noteText"></p><button id="closeNote">Close</button></div><div id="toast"></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const $=id=>document.getElementById(id);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x080d13);scene.fog=new THREE.FogExp2(0x111820,.018);
+const camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.1,180);camera.position.set(0,1.65,12);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;$('game').appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0x9eafc2,0x18130f,1.1));
+const moon=new THREE.DirectionalLight(0x8298b4,1.25);moon.position.set(-12,18,9);moon.castShadow=true;moon.shadow.mapSize.set(1024,1024);scene.add(moon);
+const mat=(c,r=.85,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+const M={ground:mat(0x171b1e,.95),wall:mat(0x514c43),roof:mat(0x17191a),wood:mat(0x38271e),trim:mat(0x211b18),glass:mat(0x172d35,.2,.25),concrete:mat(0x393a38),neon:mat(0xb84a3a,.35),warm:mat(0xffc477,.4),metal:mat(0x666b69,.3,.7),leaf:mat(0x101a17),asphalt:mat(0x111619,.3)};
+const box=(x,y,z,w,h,d,material,collide=true)=>{let o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;scene.add(o);if(collide)solids.push(new THREE.Box3().setFromObject(o));return o};
+const solids=[];
+function lamp(x,y,z,color=0xffbd78,power=2,dist=10){let l=new THREE.PointLight(color,power,dist,2);l.position.set(x,y,z);scene.add(l);return l}
+function label(txt,x,y,z,w=4,h=.8){let c=document.createElement('canvas');c.width=512;c.height=128;let g=c.getContext('2d');g.fillStyle='#e8d8bd';g.font='bold 64px monospace';g.textAlign='center';g.shadowColor='#ff6b45';g.shadowBlur=18;g.fillText(txt,256,82);let t=new THREE.CanvasTexture(c);let s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true}));s.position.set(x,y,z);s.scale.set(w,h,1);scene.add(s);return s}
+function tree(x,z){let trunk=box(x,1.4,z,.45,2.8,.45,M.wood,false);let c=new THREE.Mesh(new THREE.ConeGeometry(2.3,5,7),M.leaf);c.position.set(x,4,z);c.castShadow=true;scene.add(c)}
+// Exterior: clear road, parking area, unmistakable motel facade
+box(0,-.3,0,100,.5,100,M.ground);box(0,-.02,10,13,.08,55,M.asphalt,false);
+for(let z=-14;z<34;z+=8)box(0,.03,z,.15,.03,3,mat(0xaaa28c),false);
+for(let i=0;i<30;i++){let x=(Math.random()-.5)*78,z=-24+Math.random()*72;if(Math.abs(x)>15)tree(x,z)}
+// motel building with pitched roof silhouette
+box(0,2,-7,27,4,9,M.wall);box(0,4.12,-7,28,.3,10,M.roof);
+const roofA=new THREE.Mesh(new THREE.ConeGeometry(19,4,4),M.roof);roofA.rotation.y=Math.PI/4;roofA.scale.set(1,.35,.34);roofA.position.set(0,5.05,-7);roofA.castShadow=true;scene.add(roofA);
+box(0,.18,-1.7,29,.35,12,M.concrete);
+for(let x=-10;x<=10;x+=5){box(x,1.7,-2.42,2.6,2.5,.18,M.glass);box(x,3.05,-2.3,2.9,.16,.35,M.trim);lamp(x,3.5,-2.2,0xffb45d,2,11)}
+box(0,1.45,-2.35,2.7,2.9,.35,M.wood);box(0,3.05,-2.3,3,.18,.45,M.neon);label('MOTEL',0,4.55,-2.2,6,1.2);lamp(0,4.3,-2,0xc94d3d,4,18);
+label('VACANCY',9,3.7,-2.1,3,0.55);
+// parked car as recognizable silhouette
+box(-8,.8,8,4.5,1.2,2.1,mat(0x252b30,.3,.45),false);box(-8,1.45,8,2.7,.8,1.8,mat(0x18262c,.2,.5),false);
+for(let x of [-9.4,-6.6])for(let z of [7.1,8.9]){let wh=new THREE.Mesh(new THREE.CylinderGeometry(.48,.48,.22,16),mat(0x090a0b,.8,.2));wh.rotation.z=Math.PI/2;wh.position.set(x,.48,z);scene.add(wh)}
+// reception visible through entrance
+function room(cx,cz,w,d,h){box(cx,h/2,cz-d/2,w,h,.25,M.wall);box(cx,h/2,cz+d/2,w,h,.25,M.wall);box(cx-w/2,h/2,cz,.25,h,d,M.wall);box(cx+w/2,h/2,cz,.25,h,d,M.wall);box(cx,h,cz,w,.2,d,M.roof);box(cx,.0,cz,w,.15,d,M.concrete)}
+room(0,-25,15,13,4);
+box(-3,.75,-21,5.5,1.4,1.3,M.wood);box(-3,1.5,-21,5.6,.15,1.4,M.trim);lamp(-2,3.4,-24,0xffc477,3,12);
+label('RECEPTION',-3,2.8,-21,3,.45);
+box(4,.65,-29,2.2,1.3,1.1,M.wood);lamp(4,2,-29,0xffa65e,1,5);
+// corridor behind reception
+room(0,-43,12,23,4);for(let z=-34;z>=-52;z-=4.5){box(-5.8,2,z,.2,4,.2,M.trim);box(5.8,2,z,.2,4,.2,M.trim);lamp(0,3.55,z,0xffd09a,.8,7)}
+for(let i=0;i<4;i++){let z=-35-i*4.3;box(-5.55,1.25,z,.2,2.5,1.7,M.wood);box(5.55,1.25,z,.2,2.5,1.7,M.wood);label(String(6+i),-5.38,1.8,z,.5,.25)}
+// solid side boundaries and back wall
+const interact=[];
+function prop(name,x,y,z,geometry,material,action){let o=new THREE.Mesh(geometry,material);o.position.set(x,y,z);o.castShadow=true;scene.add(o);interact.push({name,o,action});return o}
+const brass=mat(0xb18a4f,.28,.72);
+// Bell is a real bell shape on desk
+prop('Reception bell',-2.4,1.68,-21,new THREE.SphereGeometry(.22,16,10),brass,()=>dialog('ARTHUR','The clerk looks up before the bell stops ringing. “You are late. We stopped taking guests at midnight.”',[['My car broke down',()=>dialog('ARTHUR','“They all do out here.” He slides a key across the desk.')],['Who is we',()=>dialog('ARTHUR','He studies you. “People who know when to leave.”')]]));
+prop('Room key',-1.2,1.67,-21,new THREE.BoxGeometry(.22,.06,.7),brass,()=>{state.keys=true;toast('ROOM 09 KEY ACQUIRED');$('objective').textContent='OBJECTIVE · Explore the corridor';});
+prop('Telephone',4,1.42,-29,new THREE.CylinderGeometry(.28,.34,.35,18),M.metal,()=>dialog('PHONE','The phone rings. A voice whispers through the static: “Do not let him give you the basement key.”',[['Hang up',()=>toast('The ringing stops.')]]));
+prop('Guest ledger',-5,1.55,-23,new THREE.BoxGeometry(1.1,.12,.8),mat(0x33271f),()=>note('GUEST LEDGER','Tonight’s final guest is listed under your name. Room 09. Check-in time: 02:17 AM.'));
+prop('Photograph',-17,1.1,-47,new THREE.BoxGeometry(.7,.08,.9),mat(0xaaa18e),()=>{state.photo=true;note('THE PHOTOGRAPH','A photograph of the motel entrance. You are standing in front of it. The date on the back is tomorrow.');});
+room(-17,-48,12,12,4);box(-17,.6,-47,4,1.2,2,M.wood);lamp(-17,3,-48,0xffbd80,1.6,9);
+const state={keys:false,photo:false,heard:false};
+function note(t,s){$('noteTitle').textContent=t;$('noteText').textContent=s;$('note').style.display='block'}
+function dialog(s,w,opts=[]){$('speaker').textContent=s;$('words').textContent=w;$('choices').innerHTML='';$('dialog').style.display='block';opts.forEach(([t,fn])=>{let b=document.createElement('button');b.textContent=t;b.onclick=()=>{$('dialog').style.display='none';fn()};$('choices').appendChild(b)})}
+function toast(t){$('toast').textContent=t;$('toast').style.display='block';clearTimeout(toast.timer);toast.timer=setTimeout(()=>$('toast').style.display='none',2200)}
+$('closeNote').onclick=()=>$('note').style.display='none';
+// Rain streaks
+const rainGeo=new THREE.BufferGeometry(),rainN=900,rainPos=new Float32Array(rainN*3);for(let i=0;i<rainN;i++){rainPos[i*3]=(Math.random()-.5)*65;rainPos[i*3+1]=Math.random()*24;rainPos[i*3+2]=(Math.random()-.5)*65}rainGeo.setAttribute('position',new THREE.BufferAttribute(rainPos,3));const rain=new THREE.Points(rainGeo,new THREE.PointsMaterial({color:0x9aafc2,size:.045,transparent:true,opacity:.55}));scene.add(rain);
+// Movement, camera look and collision
+let yaw=0,pitch=0,keys={},started=false,target=null;const ray=new THREE.Raycaster();const forward=new THREE.Vector3();
+function collides(x,z){const r=.32;for(const b of solids){if(x+r>b.min.x&&x-r<b.max.x&&z+r>b.min.z&&z-r<b.max.z)return true}return false}
+function interactNow(){if(target){target.action();target=null;$('prompt').textContent=''}}
+function start(){started=true;$('menu').classList.add('hidden');$('hud').style.display='block';toast('THE JOURNEY BEGINS');}
+$('start').onclick=start;$('settings').onclick=()=>dialog('CONTROLS','Desktop: WASD to move, mouse to look, E to interact. Phone: use the joystick on the left, drag the right side to look, and tap USE when an object is highlighted.');
+document.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyE')interactNow();if(e.code==='Escape'){$('menu').classList.remove('hidden');started=false;$('hud').style.display='none'}});document.addEventListener('keyup',e=>keys[e.code]=false);
+renderer.domElement.addEventListener('click',()=>{if(started&&innerWidth>700)renderer.domElement.requestPointerLock?.()});
+document.addEventListener('mousemove',e=>{if(document.pointerLockElement===renderer.domElement){yaw-=e.movementX*.0022;pitch=Math.max(-1.15,Math.min(1.15,pitch-e.movementY*.0018))}});
+const base=$('stickBase'),knob=$('stick');let stickId=null,stick={x:0,y:0};
+base.addEventListener('pointerdown',e=>{stickId=e.pointerId;base.setPointerCapture(stickId);moveStick(e)});
+base.addEventListener('pointermove',e=>{if(e.pointerId===stickId)moveStick(e)});
+function moveStick(e){let r=base.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),len=Math.hypot(dx,dy),max=43;if(len>max){dx=dx/len*max;dy=dy/len*max}stick.x=dx/max;stick.y=dy/max;knob.style.transform=`translate(${dx}px,${dy}px)`}
+function resetStick(){stickId=null;stick.x=stick.y=0;knob.style.transform='translate(0,0)'}
+base.addEventListener('pointerup',resetStick);base.addEventListener('pointercancel',resetStick);
+let lookTouch=null;$('lookArea').addEventListener('pointerdown',e=>{lookTouch={id:e.pointerId,x:e.clientX,y:e.clientY};$('lookArea').setPointerCapture(e.pointerId)});
+$('lookArea').addEventListener('pointermove',e=>{if(!lookTouch||lookTouch.id!==e.pointerId)return;let dx=e.clientX-lookTouch.x,dy=e.clientY-lookTouch.y;yaw-=dx*.004;pitch=Math.max(-1.15,Math.min(1.15,pitch-dy*.003));lookTouch.x=e.clientX;lookTouch.y=e.clientY});
+$('lookArea').addEventListener('pointerup',()=>lookTouch=null);$('lookArea').addEventListener('pointercancel',()=>lookTouch=null);$('useBtn').onclick=interactNow;
+function update(){if(!started)return;camera.rotation.order='YXZ';camera.rotation.set(pitch,yaw,0);let f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-stick.y,s=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+stick.x;let dx=(s*Math.cos(yaw)-f*Math.sin(yaw))*.105,dz=(-f*Math.cos(yaw)-s*Math.sin(yaw))*.105;if(!collides(camera.position.x+dx,camera.position.z))camera.position.x+=dx;if(!collides(camera.position.x,camera.position.z+dz))camera.position.z+=dz;camera.position.x=THREE.MathUtils.clamp(camera.position.x,-42,42);camera.position.z=THREE.MathUtils.clamp(camera.position.z,-55,35);camera.position.y=1.65;
+camera.getWorldDirection(forward);ray.set(camera.position,forward);let hits=ray.intersectObjects(interact.map(i=>i.o));target=null;if(hits.length&&hits[0].distance<3){target=interact.find(i=>i.o===hits[0].object);$('prompt').textContent='[ USE ] '+target.name.toUpperCase()}else $('prompt').textContent='';
+if(camera.position.z<-16){$('objective').textContent='OBJECTIVE · Speak to the night clerk';$('chapter').textContent='CHAPTER 02 · THE MOTEL'} }
+function animate(){requestAnimationFrame(animate);update();rain.position.z+=.025;if(rain.position.z>5)rain.position.z=-5;renderer.render(scene,camera)}animate();
+function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5))}addEventListener('resize',resize);
+</script></body></html>
